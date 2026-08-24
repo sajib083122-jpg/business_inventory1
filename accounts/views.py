@@ -72,14 +72,29 @@ class CompanyDetailView(APIView):
 
 
 class UserListCreateView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [IsAdminOrManager]
 
     def get(self, request):
-        users = User.objects.all()
+        if request.user.role == 'manager':
+            users = User.objects.filter(company=request.user.company)
+        else:
+            users = User.objects.all()
+
         serializer = UserSerializer(users, many=True)
         return Response(serializer.data)
 
     def post(self, request):
+
+        if request.user.role == 'manager':
+
+            if not request.data.get('role') == 'staff':
+                return Response({"detail": "Managers cannot create admin or manager users, create staff users only."}, 
+                            status=status.HTTP_403_FORBIDDEN)
+
+            if not int(request.data.get('company')) == request.user.company.id:         ##company id change to integer number
+                return Response({"detail": f"Managers can only create users for their own company- {request.user.company.id}"}, 
+                            status=status.HTTP_400_BAD_REQUEST)     
+              
         serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
