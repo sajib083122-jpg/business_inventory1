@@ -35,9 +35,11 @@ class CompanyDetailView(APIView):
             return None
 
     def get(self, request, pk):
+        if request.user.role == 'manager' and request.user.company.id != pk:
+            return Response({"detail": "You do not have permission to perform this action."},status=status.HTTP_403_FORBIDDEN)
         company = self.get_object(pk)
         if company is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Company not found."},status=status.HTTP_404_NOT_FOUND)
         serializer = CompanySerializer(company)
         return Response(serializer.data)
 
