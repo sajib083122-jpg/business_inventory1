@@ -24,3 +24,5 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = ['id', 'company', 'category', 'category_name', 'name', 'sku', 'description',
                    'price', 'stock_quantity', 'created_at', 'updated_at']
         read_only_fields = ['company']        
+
+

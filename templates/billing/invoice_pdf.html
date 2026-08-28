@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Invoice {{ invoice.invoice_number }}</title>
+  <style>
+    @page { size: A4; margin: 15mm; }
+
+    body {
+      font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+      color: #222;
+      font-size: 13px;
+      margin: 0;
+      padding: 24px;
+      max-width: 800px;
+      margin-inline: auto;
+    }
+
+    .toolbar { text-align: right; margin-bottom: 16px; }
+    .toolbar button {
+      padding: 8px 16px; font-size: 13px; cursor: pointer;
+      border: 1px solid #444; background: #222; color: #fff; border-radius: 4px;
+    }
+
+    header { display: flex; justify-content: space-between; align-items: flex-start; }
+    header h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+    .company { font-size: 16px; font-weight: bold; }
+    .meta { text-align: right; }
+    .meta div { margin-bottom: 3px; }
+
+    hr { border: none; border-top: 2px solid #222; margin: 14px 0 20px; }
+
+    .parties { margin-bottom: 20px; }
+    .label { font-size: 11px; text-transform: uppercase; color: #666; letter-spacing: .5px; }
+
+    .status {
+      display: inline-block; padding: 2px 8px; border-radius: 3px;
+      font-size: 11px; text-transform: uppercase; border: 1px solid #999;
+    }
+    .status-paid { border-color: #1a7f37; color: #1a7f37; }
+    .status-cancelled { border-color: #b42318; color: #b42318; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px 6px; text-align: left; }
+    thead th { background: #f2f2f2; border-bottom: 1px solid #999; }
+    .num { text-align: right; }
+    tfoot td { border-bottom: none; padding-top: 12px; font-size: 15px; font-weight: bold; }
+    tfoot td.num { border-top: 2px solid #222; }
+
+    footer { margin-top: 40px; font-size: 11px; color: #666; text-align: center; }
+
+    @media print {
+      body { padding: 0; }
+      .toolbar { display: none; }
+      thead { display: table-header-group; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <header>
+    <div>
+      <h1>INVOICE</h1>
+      <div class="company">{{ company.name|default:invoice.company.name }}</div>
+    </div>
+    <div class="meta">
+      <div><span class="label">Invoice #</span> <strong>{{ invoice.invoice_number }}</strong></div>
+      <div><span class="label">Date</span> {{ invoice.created_at|date:"d M Y, h:i A" }}</div>
+      <div>
+        <span class="status status-{{ invoice.status }}">{{ invoice.get_status_display }}</span>
+      </div>
+    </div>
+  </header>
+
+  <hr>
+
+  <div class="parties">
+    <div class="label">Bill To</div>
+    <div><strong>{{ invoice.customer.name }}</strong></div>
+    {% if invoice.customer.address %}<div>{{ invoice.customer.address|linebreaksbr }}</div>{% endif %}
+    {% if invoice.customer.phone %}<div>Phone: {{ invoice.customer.phone }}</div>{% endif %}
+    {% if invoice.customer.email %}<div>Email: {{ invoice.customer.email }}</div>{% endif %}
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40px">#</th>
+        <th>Product</th>
+        <th class="num" style="width:70px">Qty</th>
+        <th class="num" style="width:110px">Unit Price</th>
+        <th class="num" style="width:120px">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in invoice.items.all %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ item.product.name }}</td>
+        <td class="num">{{ item.quantity }}</td>
+        <td class="num">{{ item.unit_price|floatformat:2 }}</td>
+        <td class="num">{{ item.subtotal|floatformat:2 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No items on this invoice.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" class="num">Total</td>
+        <td class="num">{{ invoice.total_amount|floatformat:2 }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <footer>
+    {% if invoice.created_by %}Prepared by {{ invoice.created_by.username }} &middot; {% endif %}
+    Thank you for your business.
+  </footer>
+
+  {% if auto_print %}
+  <script>
+    window.addEventListener('load', function () { window.print(); });
+  </script>
+  {% endif %}
+
+</body>
+</html>
